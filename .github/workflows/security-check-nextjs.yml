@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "0 19 * * 4"
   workflow_call:
+  workflow_dispatch:
 
 jobs:
   
