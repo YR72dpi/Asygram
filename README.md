@@ -62,7 +62,7 @@ cp .env.example .env
 
 # and "make vapid" for VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (gonna install xxd)
 
-sudo docker compose up --build -d
+make update
 ```
 
 That's all.
@@ -78,12 +78,6 @@ your deployment. Set `GPT_API_KEY` for the translation service and configure
 `POSTGRES_PORT` is the port published on the host; services in Compose always
 connect to PostgreSQL on its internal port `5432`. The development stack uses
 separate database storage and publishes PostgreSQL on port `5433` by default.
-
-Start development with:
-
-```bash
-docker compose --env-file .env.dev -f docker-compose.dev.yml up --build
-```
 
 ## ChangeLog
 
