@@ -20,7 +20,7 @@ app_secret:
 update:
 	@echo "Checking for updates..."
 	@git fetch $(REPO) --tags --force
-	@LATEST_TAG=$$(git tag --sort=-v:refname | head -n 1)
+	@LATEST_TAG=$$(git tag --sort=-v:refname | head -n 1); \
 	CURRENT_VERSION=$$(grep '^VERSION=' .env | cut -d '=' -f2); \
 	if [ -z "$$LATEST_TAG" ]; then \
 		echo "No version tag found."; \
