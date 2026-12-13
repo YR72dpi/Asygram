@@ -1,7 +1,5 @@
 name: Dependency Security Check - Go
 
-runs-on: vps
-
 on:
   schedule:
     - cron: "0 19 * * 4"
@@ -10,7 +8,7 @@ on:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, pi5]
     env:
       GO111MODULE: on
 

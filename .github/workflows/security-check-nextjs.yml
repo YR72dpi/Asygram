@@ -1,7 +1,5 @@
 name: Dependency Security Check - NextJS
 
-runs-on: vps
-
 on:
   schedule:
     - cron: "0 19 * * 4"
@@ -9,9 +7,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  
   security-check-nextjs:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6

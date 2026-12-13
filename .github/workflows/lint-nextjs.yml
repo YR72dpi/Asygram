@@ -1,7 +1,4 @@
 name: Lint - NextJS
-
-runs-on: vps
-
 on:
   push:
     branches:
@@ -13,9 +10,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  
   security-check-nextjs:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6

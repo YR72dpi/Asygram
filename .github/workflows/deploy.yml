@@ -1,7 +1,5 @@
 name: Deploy
 
-runs-on: pi5
-
 on:
   push:
     branches:
@@ -10,10 +8,13 @@ on:
 
 jobs:
   lint-nextjs:
+    runs-on: [self-hosted, vps]
     uses: ./.github/workflows/lint-nextjs.yml
   security-go:
+    runs-on: [self-hosted, pi5]
     uses: ./.github/workflows/security-check-go.yml
   security-nextjs:
+    runs-on: [self-hosted, vps]
     uses: ./.github/workflows/security-check-nextjs.yml
 
   deploy:
@@ -21,7 +22,7 @@ jobs:
       - lint-nextjs
       - security-go
       - security-nextjs
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, pi5]
     steps:
       - run: |
           mkdir -p ~/.ssh
