@@ -8,13 +8,10 @@ on:
 
 jobs:
   lint-nextjs:
-    runs-on: [self-hosted, vps]
     uses: ./.github/workflows/lint-nextjs.yml
   security-go:
-    runs-on: [self-hosted, pi5]
     uses: ./.github/workflows/security-check-go.yml
   security-nextjs:
-    runs-on: [self-hosted, vps]
     uses: ./.github/workflows/security-check-nextjs.yml
 
   deploy:
