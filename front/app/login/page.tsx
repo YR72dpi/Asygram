@@ -113,7 +113,7 @@ export default function Home() {
           </form>
         </Form>
 
-        <a href="https://github.com/YR72dpi/SecuredWhisker2.0" className="fixed bottom-5 flex gap-1">
+        <a href="https://github.com/YR72dpi/Asygram" className="fixed bottom-5 flex gap-1">
           Asygram <img alt="new tab" src="/icons/newTab.svg" width="20" height="20" style={{ width: "20px", height: "auto" }} />
         </a>
       </div>

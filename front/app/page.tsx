@@ -23,7 +23,7 @@ export default function Home() {
           <HomeHeader title="Asygram" />
 
           <a
-            href="https://github.com/YR72dpi/SecuredWhisker2.0"
+            href="https://github.com/YR72dpi/Asygram"
             className="fixed bottom-5 flex gap-1"
           >
             Asygram{" "}

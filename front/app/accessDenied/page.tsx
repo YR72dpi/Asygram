@@ -11,7 +11,7 @@ export default function Home() {
         <p>Access denied </p>
         <p>Contact the administrator to obtain access</p>
         <a
-          href="https://github.com/YR72dpi/SecuredWhisker2.0"
+          href="https://github.com/YR72dpi/Asygram"
           className="fixed bottom-5 flex gap-1"
         >
           Asygram{" "}
