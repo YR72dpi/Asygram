@@ -7,7 +7,7 @@ export const KeyboardShortcuts = () => {
     const handler = (evt: KeyboardEvent) => {
         if(evt.key === 'Alt') evt.preventDefault() 
         keysPressed.push(evt.key)
-        console.log(evt.key)
+        // console.log(evt.key)
 
         if(keysPressed.length === 2) {
             // on check tout ceux qui ont un le combo
@@ -33,7 +33,7 @@ export const KeyboardShortcuts = () => {
 
         if (shortcutsTarget.length > 0 && !cleanup) {
             window.addEventListener("keydown", handler)
-            console.log(shortcutsTarget)
+            // console.log(shortcutsTarget)
             shortcutsTarget.forEach(el => { if (el.dataset.shortcut) el.title = el.dataset.shortcut })
             cleanup = () => window.removeEventListener("keydown", handler)
         } else if (shortcutsTarget.length === 0 && cleanup) {
