@@ -1,4 +1,4 @@
-// Command user is SecuredWhisker's Go/Gin "user" micro-service: user
+// Command user is Asygram's Go/Gin "user" micro-service: user
 // accounts, JWT authentication, RSA based secret exchange, friendships,
 // real-time WebSocket message relay, encrypted message storage and push
 // notification subscriptions.
@@ -33,7 +33,7 @@ func main() {
 	logger.WithFields(logrus.Fields{
 		"environment": cfg.AppEnv,
 		"log_level":   cfg.LogLevel,
-	}).Info("Starting SecuredWhisker user service")
+	}).Info("Starting Asygram user service")
 
 	rsaService, err := cryptoutil.LoadOrGenerate(cfg.KeysDir)
 	if err != nil {

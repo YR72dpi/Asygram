@@ -1,6 +1,6 @@
 # user
 
-Go (Gin) implementation of SecuredWhisker's `user` micro-service (formerly a
+Go (Gin) implementation of Asygram's `user` micro-service (formerly a
 Symfony/PHP application, fully ported to Go). It exposes the JSON HTTP API
 and the real-time WebSocket message relay consumed by the front-end, backed
 by a PostgreSQL schema.
@@ -52,8 +52,8 @@ pairs on first boot, and auto-migrates the database schema on startup.
 ## Running with Docker
 
 ```powershell
-docker build -t securedwhisker-user .
-docker run --rm -p 8000:8000 --env-file .env -v ${PWD}/docker-keys:/app/config/keys -v ${PWD}/docker-jwt:/app/config/jwt securedwhisker-user
+docker build -t Asygram-user .
+docker run --rm -p 8000:8000 --env-file .env -v ${PWD}/docker-keys:/app/config/keys -v ${PWD}/docker-jwt:/app/config/jwt Asygram-user
 ```
 
 See the repository root `docker-compose.yml` / `docker-compose.dev.yml` for

@@ -96,14 +96,14 @@ If you discover a security vulnerability, do not disclose details publicly. Repo
 1. Clone the repository
 
 ```bash
-git clone --recurse-submodules https://github.com/YR72dpi/SecuredWhisker.git
-cd SecuredWhisker
+git clone https://github.com/YR72dpi/Asigram.git
+cd Asigram
 ```
 
 2. Build and run with Docker Compose (development)
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build -d
+make dev
 ```
 
 Documentation & resources

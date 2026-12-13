@@ -1,8 +1,8 @@
-# ❓ Q&A Policy – SecuredWhisker
+# ❓ Q&A Policy – Asygram
 
 ## 🧭 Purpose & Scope
 
-This policy governs **technical questions & answers** related to the **SecuredWhisker** project, a secure Go API for secrets management. It is intended for:
+This policy governs **technical questions & answers** related to the **Asygram** project, a secure Go API for secrets management. It is intended for:
 - Users (DevOps, backend developers, pentesters, etc.)
 - Contributors wishing to help or improve the project
 - Curious individuals exploring the Go stack / security
@@ -44,8 +44,8 @@ I encounter an error when compiling the project on an Ubuntu 22.04 machine with 
 **Steps to reproduce**
 ```bash
 go version go1.21 linux/amd64
-git clone https://github.com/YR72dpi/SecuredWhisker
-cd SecuredWhisker
+git clone https://github.com/YR72dpi/Asygram
+cd Asygram
 go build ./...
 ```
 

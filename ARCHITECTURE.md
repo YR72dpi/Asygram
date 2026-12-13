@@ -14,8 +14,6 @@ This file describes the repository structure and the overall architecture to hel
     - Database: __PostgreSQL__
     - WebSocket: __Gorilla WebSocket__
 
-- Translator : [YR72dpi/TextManagerGPT](https://github.com/YR72dpi/TextManagerGPT)
-
 - Frontend
     - Language: __TypeScript__
     - Framework: __NextJs__
@@ -28,11 +26,10 @@ All of that are Docker-_ized_
 
 ## High-level architecture
 
-SecuredWhisker is organized as microservices:
+Asygram is organized as microservices:
 
 - `user/`: Go (Gin) microservice (user management, REST API, WebSocket)
 - `front/`: Next.js application (client UI)
-- `TextManagerGPT/`: translation service
 
 Each service contains a `Dockerfile` and the necessary configuration to run with `docker-compose`.
 
