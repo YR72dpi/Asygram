@@ -385,8 +385,7 @@ func (d *Dependencies) Translate(c *gin.Context) {
 		return
 	}
 
-	translatedMock := "wesh"
-	encrypted, err := cryptoutil.TextToCrypted(translatedMock, base64.StdEncoding.EncodeToString([]byte(d.Config.AppSecret)))
+	encrypted, err := cryptoutil.TextToCrypted(translated, base64.StdEncoding.EncodeToString([]byte(d.Config.AppSecret)))
 	if err != nil {
 		JSON(c, http.StatusInternalServerError, gin.H{"message": "Error while crypting translated message"})
 		return
