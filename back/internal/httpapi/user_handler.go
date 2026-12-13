@@ -3,7 +3,7 @@ package httpapi
 import (
 	"html"
 	"net/http"
-
+	"time"
 	"github.com/gin-gonic/gin"
 
 	"asygram/back/internal/auth"
@@ -126,6 +126,7 @@ func (d *Dependencies) Login(c *gin.Context) {
 		return
 	}
 	if user == nil || !auth.CheckPassword(user.Password, decryptedPassword) {
+		time.Sleep(5 * time.Second)
 		JSON(c, http.StatusUnauthorized, gin.H{"ok": false, "message": "Authentication failed", "token": nil})
 		return
 	}
