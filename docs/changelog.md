@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - New Version Notification (version green if at the current latest version, else red)
 - ``make update`` to update at the latest tag
+- adds 5 second sleep after failed login to slow brute‑force attempts
 
 ### Changed
 
