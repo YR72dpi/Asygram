@@ -1,5 +1,7 @@
 name: Lint - NextJS
 
+runs-on: vps
+
 on:
   push:
     branches:

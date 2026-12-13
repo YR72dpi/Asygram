@@ -1,5 +1,7 @@
 name: Deploy
 
+runs-on: pi5
+
 on:
   push:
     branches:

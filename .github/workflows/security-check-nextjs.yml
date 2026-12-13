@@ -1,5 +1,7 @@
 name: Dependency Security Check - NextJS
 
+runs-on: vps
+
 on:
   schedule:
     - cron: "0 19 * * 4"
