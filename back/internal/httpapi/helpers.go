@@ -8,12 +8,14 @@ import (
 
 // parseUintParam extracts and parses an unsigned integer URL parameter.
 func parseUintParam(c *gin.Context, name string) (uint, bool) {
-	raw := c.Param(name)
-	value, err := strconv.ParseUint(raw, 10, 64)
-	if err != nil {
-		return 0, false
-	}
-	return uint(value), true
+    raw := c.Param(name)
+
+    value, err := strconv.ParseUint(raw, 10, strconv.IntSize)
+    if err != nil {
+        return 0, false
+    }
+
+    return uint(value), true
 }
 
 // formatUint renders an unsigned integer as a decimal string.
