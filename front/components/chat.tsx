@@ -290,9 +290,8 @@ export function Chat({
                         );
 
                         if (!response.ok) {
-                            throw new Error("Error during fetching saved messages")
                             toast.error("Error during fetching saved messages")
-                            return;
+                            throw new Error("Error during fetching saved messages")
                         };
 
                         const result = await response.json() as RecoverRegisteredMessage;
