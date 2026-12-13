@@ -30,7 +30,10 @@ import (
 func main() {
 	cfg := config.Load()
 	logger := logging.New(cfg.AppEnv, cfg.LogLevel)
-	logger.WithField("config", cfg.String()).Info("Starting SecuredWhisker user service")
+	logger.WithFields(logrus.Fields{
+		"environment": cfg.AppEnv,
+		"log_level":   cfg.LogLevel,
+	}).Info("Starting SecuredWhisker user service")
 
 	rsaService, err := cryptoutil.LoadOrGenerate(cfg.KeysDir)
 	if err != nil {
