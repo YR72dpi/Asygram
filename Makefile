@@ -19,7 +19,7 @@ app_secret:
 
 update:
 	@echo "Checking for updates..."
-	@git fetch $(REPO) --tags
+	@git fetch $(REPO) --tags --force
 	@LATEST_TAG=$$(git tag --sort=-v:refname | head -n 1)
 	CURRENT_VERSION=$$(grep '^VERSION=' .env | cut -d '=' -f2); \
 	if [ -z "$$LATEST_TAG" ]; then \
@@ -30,7 +30,7 @@ update:
 	else \
 		echo "Updating from $$CURRENT_VERSION to $$LATEST_TAG..."; \
 		git checkout "$$LATEST_TAG" && \
-		sed -i "s/^VERSION=.*/VERSION=$$LATEST_TAG/" .env.dev && \
+		sed -i "s/^VERSION=.*/VERSION=$$LATEST_TAG/" .env && \
 		sudo docker compose build --no-cache && sudo docker compose up -d --force-recreate && \
 		echo "Successfully updated to $$LATEST_TAG."; \
 	fi
