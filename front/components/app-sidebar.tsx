@@ -30,7 +30,8 @@ import {
   Moon,
   Sun,
   ChevronDown,
-  House
+  House,
+  CircleFadingArrowUp
 } from "lucide-react"
 import { CopyButton } from "./ui/shadcn-io/copy-button"
 import { AddFriend } from "./Friendship/addFriend"
@@ -52,6 +53,7 @@ type AppSidebarProps = {
 export function AppSidebar({ identifier, publicKey, username, hasVapId }: AppSidebarProps) {
   const version = process.env.NEXT_PUBLIC_APP_VERSION
   const [privateKey, setPrivateKey] = useState<string | null>(null)
+  const [lastVersionFromGithub, setLastVersionFromGithub] = useState<{name: string} | null>(null)
   const { theme, setTheme } = useTheme()
 
   useEffect(() => {
@@ -61,6 +63,22 @@ export function AppSidebar({ identifier, publicKey, username, hasVapId }: AppSid
     }
     init()
   }, [])
+
+  useEffect(() => {
+  const getGithubLastVersion = async () => {
+    try {
+      const response = await fetch("https://api.github.com/repos/YR72dpi/Asygram/tags?per_page=1", { cache: "no-store" })
+      if (!response.ok) throw new Error(`GitHub API error: ${response.status}`)
+      const tagData: { name: string }[] = await response.json()
+      console.log("GitHub version:", tagData[0]?.name)
+      setLastVersionFromGithub(tagData[0] ?? null)
+    } catch (e) {
+      console.error("Unable to retrieve GitHub version:", e)
+    }
+    console.log("Environment version:", version)
+  }
+  getGithubLastVersion()
+}, [version])
 
   const handleDisconnect = () => {
     SwDb.saveJwtToken("")
@@ -80,8 +98,23 @@ export function AppSidebar({ identifier, publicKey, username, hasVapId }: AppSid
                     <Shield className="h-5 w-5" />
                     <div className="flex flex-col gap-0.5 leading-none">
                       <span className="font-semibold">Asygram</span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className={`text-xs flex gap-1 items-center 
+                      
+                      ${
+                        !lastVersionFromGithub ? 
+                          "text-muted-foreground"
+                          : version !== lastVersionFromGithub.name ? 
+                            "text-red-500"
+                            : "text-green-500"
+                      }
+                      
+                      `}>
                         {version ? `v${version}` : "Development"}
+                        {
+                           lastVersionFromGithub && version != lastVersionFromGithub.name ? 
+                           (<CircleFadingArrowUp className="h-3 w-3"/>)
+                           : ""
+                        }
                       </span>
                     </div>
                   </div>
@@ -91,7 +124,7 @@ export function AppSidebar({ identifier, publicKey, username, hasVapId }: AppSid
               <DropdownMenuContent className="w-[--radix-popper-anchor-width]">
                 <DropdownMenuItem>
                   <Link
-                    href="https://github.com/YR72dpi/SecuredWhisker"
+                    href="https://github.com/YR72dpi/Asygram"
                     target="_blank"
                     title="Asygram's repository"
                     className="flex items-center gap-2"
@@ -104,7 +137,7 @@ export function AppSidebar({ identifier, publicKey, username, hasVapId }: AppSid
                 <DropdownMenuSeparator />
                 <DropdownMenuItem>
                   <Link
-                    href="https://github.com/YR72dpi/SecuredWhisker/blob/main/docs/changelog.md"
+                    href="https://github.com/YR72dpi/Asygram/blob/main/docs/changelog.md"
                     target="_blank"
                     title="Asygram's changelog"
                     className="flex items-center gap-2"
