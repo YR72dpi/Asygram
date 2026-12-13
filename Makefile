@@ -16,3 +16,21 @@ vapid:
 
 app_secret:
 	@openssl rand -hex 16
+
+update:
+	@echo "Checking for updates..."
+	@git fetch $(REPO) --tags
+	@LATEST_TAG=$$(git tag --sort=-v:refname | head -n 1)
+	CURRENT_VERSION=$$(grep '^VERSION=' .env | cut -d '=' -f2); \
+	if [ -z "$$LATEST_TAG" ]; then \
+		echo "No version tag found."; \
+		exit 1; \
+	elif [ "$$LATEST_TAG" = "$$CURRENT_VERSION" ]; then \
+		echo "Already up to date ($$CURRENT_VERSION)."; \
+	else \
+		echo "Updating from $$CURRENT_VERSION to $$LATEST_TAG..."; \
+		git checkout "$$LATEST_TAG" && \
+		sed -i "s/^VERSION=.*/VERSION=$$LATEST_TAG/" .env.dev && \
+		sudo docker compose build --no-cache && sudo docker compose up -d --force-recreate && \
+		echo "Successfully updated to $$LATEST_TAG."; \
+	fi
