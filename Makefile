@@ -1,4 +1,4 @@
-.PHONY: dev vapid app_secret
+.PHONY: dev vapid app_secret update
 
 dev:
 	@echo "\n\n\n=== Make sure you've done 'cp .env.example .env.dev' and edit it ! ===\n\n\n"
