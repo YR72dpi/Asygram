@@ -38,7 +38,7 @@ sequenceDiagram
     BackEnd->>BackEnd: Crypt translated sentence in AES with APP_SECRET
     BackEnd->>Front:Only the AES crypted translated sentence
     Front->>BackEnd: Ask recipient public key
-    BackEnd-->>Front: Recipient Public Key
+    BackEnd->>Front: Recipient Public Key
     Front->>Front: Generate AES key
     Front->>Front: Encrypt message with AES key
     Front->>Front: Encrypt AES key with RSA public key
