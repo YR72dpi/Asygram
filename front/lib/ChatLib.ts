@@ -1,34 +1,21 @@
-
-export type MessagePayloadParams = {
-    fromUsername: string
-    messageHash: string,
-    messageCryptedAES : string,
-    aesInitialValue: string,
-    aesKeyCryptedRSA : string
-}
-
-export type MessagePayload = {
-    fromUsername: string,
-    dateTime: Date,
-    messageHash: string,
-    messageCryptedAES : string,
-    aesInitialValue: string,
-    aesKeyCryptedRSA : string
-}
-
-export type ReceiverDataForChat = {
+export type neededUserDataForPayload = {
     id: string;
     username: string;
-    uniqid: string;
     publicKey: string;
+}
+
+export type ChatPayload = {
+    message: string
+    date: string,
+    from: string
+}
+
+export type ReceiverDataForChat = neededUserDataForPayload & {
+    uniqid: string;
     notificationPayload: string[]
 }
 
-export type SenderDataForChat = {
-    id: string;
-    username: string;
-    publicKey: string
-}
+export type SenderDataForChat = neededUserDataForPayload
 
 export type ChatProps = {
     senderDataForChat: SenderDataForChat
@@ -43,21 +30,6 @@ export type RecoverRegisteredMessage = {
 }
 
 export class ChatLib {
-
-    static format(payload: MessagePayloadParams, returnObject: boolean = false) : MessagePayload|string {
-
-        const payloadObject : MessagePayload = {
-            fromUsername: payload.fromUsername,
-            messageHash: payload.messageHash,
-            dateTime: (new Date()),
-            messageCryptedAES: payload.messageCryptedAES,
-            aesInitialValue: payload.aesInitialValue,
-            aesKeyCryptedRSA : payload.aesKeyCryptedRSA
-        }
-
-        return returnObject ? payloadObject : JSON.stringify(payloadObject)
-    }
-
     
     static dateTimeFormat = (dateTimeIso: string): string => {
             const date = new Date(dateTimeIso);

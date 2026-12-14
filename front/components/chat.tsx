@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
-import { ChatLib, ChatProps, MessagePayload, RecoverRegisteredMessage } from "@/lib/ChatLib";
+import { ChatLib, ChatProps, RecoverRegisteredMessage } from "@/lib/ChatLib";
+import {MessagePayload, payloadToMessage} from "@/lib/Crypto/PayloadManager"
 import { RsaLib } from "@/lib/Crypto/RsaLib";
 import { SwDb } from "@/lib/SwDatabase";
 import { AesLib } from "@/lib/Crypto/AesLib";
@@ -13,6 +14,7 @@ import { Switch } from "./ui/switch";
 import { toast } from "sonner";
 import { sendNotification } from "../lib/ServerAction/NotificationActions"
 import { Spinner } from "./ui/spinner";
+import { messageToPayload } from "@/lib/Crypto/PayloadManager";
 
 export function Chat({
     senderDataForChat, // the one who send the message (you)
@@ -57,42 +59,18 @@ export function Chat({
                 const parsedMessage: MessagePayload = JSON.parse(event.data);
 
                 if (parsedMessage.fromUsername !== senderDataForChat.username) {
-                    const ivMessage = parsedMessage.aesInitialValue;
                     const privateKey = await SwDb.getPrivateKey();
-                    const cryptedAESKey = parsedMessage.aesKeyCryptedRSA;
-
-                    let decryptAESKey: string | null = null;
-                    let decryptedMessage: string;
 
                     if (privateKey?.privateKey && privateKey.privateKey) {
-                        try {
-                            decryptAESKey = await RsaLib.cryptedToText(
-                                cryptedAESKey,
-                                atob(privateKey.privateKey)
-                            );
-                        } catch (err) {
-                            console.error("Error decrypting RSA crypted AES Key: " + err);
-                            return;
-                        }
 
-                        if (decryptAESKey !== null) {
-                            try {
-                                decryptedMessage = await AesLib.cryptedToText(
-                                    parsedMessage.messageCryptedAES,
-                                    ivMessage,
-                                    decryptAESKey
-                                );
+                        const decryptedMessage = await payloadToMessage(parsedMessage, privateKey)
 
-                                setMessages(prev => [...prev, {
-                                    from: parsedMessage.fromUsername,
-                                    message: decryptedMessage,
-                                    dateTime: (new Date(parsedMessage.dateTime)).toISOString()
-                                }]);
-                            } catch (err) {
-                                console.error("Error decrypting message with decrypted AES key: ", err);
-                                return;
-                            }
-                        }
+                        setMessages(prev => [...prev, {
+                            from: parsedMessage.fromUsername,
+                            message: decryptedMessage,
+                            dateTime: (new Date(parsedMessage.dateTime)).toISOString()
+                        }]);
+
                     }
                 }
             } catch (err) {
@@ -152,45 +130,10 @@ export function Chat({
 
                 }
 
-                const messageHash = await sha256(messageToSend)
-
-                // recup la clé public
-                const contactPublicKeyPem = atob(receiverDataForChat.publicKey);
-                // recup la clé aes
-                const contactAESKey = await AesLib.generateAESKey()
-                // chiffrer le message en aes
-                const aesCryptedMessageForContact = await AesLib.textToCrypted(messageToSend, contactAESKey)
-                // chiffré la clé aes avec la clé public
-                const contactAESKeyCryptedWithRSA = await RsaLib.textToCrypted(contactAESKey, contactPublicKeyPem)
-                // formater le payload
-
-                const formatedMessageReceiver = ChatLib.format({
-                    fromUsername: senderDataForChat.username,
-                    messageHash: messageHash,
-                    messageCryptedAES: aesCryptedMessageForContact.encryptedData,
-                    aesInitialValue: aesCryptedMessageForContact.iv,
-                    aesKeyCryptedRSA: contactAESKeyCryptedWithRSA
-                }, true) as MessagePayload;
+                const formatedMessageReceiver = await messageToPayload(receiverDataForChat, messageToSend)
 
                 if (haveToSaveMessage) {
-                    // recup la clé public
-                    const currentUserPublicKeyPem = atob(senderDataForChat.publicKey);
-                    // recup la clé aes
-                    const currentUserAESKey = await AesLib.generateAESKey()
-                    // chiffrer le message en aes
-                    const aesCryptedMessageForCurrentUser = await AesLib.textToCrypted(messageToSend, currentUserAESKey)
-                    // chiffré la clé aes avec la clé public
-                    const currentUserAESKeyCryptedWithRSA = await RsaLib.textToCrypted(currentUserAESKey, currentUserPublicKeyPem)
-                    // formater le payload
-
-                    const formatedMessageSender = ChatLib.format({
-                        fromUsername: senderDataForChat.username,
-                        messageHash: messageHash,
-                        messageCryptedAES: aesCryptedMessageForCurrentUser.encryptedData,
-                        aesInitialValue: aesCryptedMessageForCurrentUser.iv,
-                        aesKeyCryptedRSA: currentUserAESKeyCryptedWithRSA
-                    }, true) as MessagePayload;
-
+                    const formatedMessageSender = await messageToPayload(senderDataForChat, messageToSend)
                     await saveMessages(
                         formatedMessageSender,
                         formatedMessageReceiver
@@ -198,6 +141,8 @@ export function Chat({
                 }
 
                 ws.current?.send(JSON.stringify(formatedMessageReceiver));
+
+                
 
                 setMessages(prev => [...prev, {
                     from: senderDataForChat.username,
@@ -257,8 +202,6 @@ export function Chat({
                 receiverDataForChat.notificationPayload.forEach((notificationPayload) => {
                     sendNotification(atob(notificationPayload), senderDataForChat.username)
                 })
-
-
             })
             .catch((error) => {
                 console.error(error)
@@ -296,40 +239,12 @@ export function Chat({
                         const result = await response.json() as RecoverRegisteredMessage;
                         if (cancelled) return;
 
-                        const decryptedMessages: { from: string, message: string, dateTime: string }[] = [];
+                        const decryptedMessages: { fromUsername: string, messageHash: string, dateTime: Date }[] = [];
 
                         for (const payloadString of result.messagesRegistered) {
                             const payload = JSON.parse(atob(payloadString)) as MessagePayload;
-
-                            let decryptAESKey: string | null = null;
-                            let decryptedMessage: string | null = null;
-
-                            try {
-                                decryptAESKey = await RsaLib.cryptedToText(
-                                    payload.aesKeyCryptedRSA,
-                                    atob(privateKey.privateKey)
-                                );
-                            } catch (err: any) {
-                                console.error("Error during decryption:", err.message);
-                            }
-
-                            if (decryptAESKey !== null) {
-                                try {
-                                    decryptedMessage = await AesLib.cryptedToText(
-                                        payload.messageCryptedAES,
-                                        payload.aesInitialValue,
-                                        decryptAESKey
-                                    );
-                                } catch (err) {
-                                    console.error("Error during decrypting AES crypted saved message:", err);
-                                }
-                            }
-
-                            if (decryptedMessage !== null) decryptedMessages.push({
-                                from: payload.fromUsername,
-                                message: decryptedMessage,
-                                dateTime: new Date(payload.dateTime).toISOString()
-                            });
+                            const decryptedMessage = await payloadToMessage(payload, privateKey)
+                            if (decryptedMessage !== null) decryptedMessages.push(decryptedMessage);
                         }
 
                         if (!cancelled && decryptedMessages.length > 0) {
@@ -446,7 +361,7 @@ export function Chat({
                                         {msg.message}
                                     </p>
                                     <p className="text-xs text-gray-600 opacity-70 text-right">
-                                        {ChatLib.dateTimeFormat(msg.dateTime)}
+                                        {ChatLib.dateTimeFormat(msg.date)}
                                     </p>
                                 </div>
                             </div>
