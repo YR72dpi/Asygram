@@ -18,36 +18,39 @@ These data will be encrypted with the public key of the User Service and it will
 
 ```mermaid
 sequenceDiagram
-    Client->>MessageServer: Ask recipient public key
-    MessageServer-->>Client: Recipient Public Key
-    Client->>Client: Generate AES key
-    Client->>Client: Encrypt message with AES key
-    Client->>Client: Encrypt AES key with RSA public key
-    Client->>MessageServer: Send encrypted message + encrypted AES key
+    Front->>BackEnd: Ask recipient public key
+    BackEnd-->>Front: Recipient Public Key
+    Front->>Front: Generate AES key
+    Front->>Front: Encrypt message with AES key
+    Front->>Front: Encrypt AES key with RSA public key
+    Front->>BackEnd: Send encrypted message + encrypted AES key
 ```
 
 ### Sending Message (with translation)
 
 ```mermaid
 sequenceDiagram
-    Client->>UserServer: Ask recipient public key
-    UserServer-->>Client: Recipient Public Key
-    Client->>UserServer: Send the message and the wanted language
-    UserServer-->>GPTApi: Send the message and the wanted language
-    GPTApi-->>UserServer: Receive the translated message
-    UserServer-->>Client: Receive the translated message
-    Client->>Client: Generate AES key
-    Client->>Client: Encrypt message with AES key
-    Client->>Client: Encrypt AES key with RSA public key
-    Client->>MessageServer: Send encrypted message + encrypted AES key
+    Front->>Front:Crypt sentence in AES with APP_SECRET
+    Front->>BackEnd: Send only the AES crypted sentence, with target language
+    BackEnd->>BackEnd:Decrypt sentence with APP_SECRET
+    BackEnd->>GPT-compatible service:Send prompt
+    GPT-compatible service->>BackEnd:Only the translated sentence
+    BackEnd->>BackEnd: Crypt translated sentence in AES with APP_SECRET
+    BackEnd->>Front:Only the AES crypted translated sentence
+    Front->>BackEnd: Ask recipient public key
+    BackEnd-->>Front: Recipient Public Key
+    Front->>Front: Generate AES key
+    Front->>Front: Encrypt message with AES key
+    Front->>Front: Encrypt AES key with RSA public key
+    Front->>BackEnd: Send encrypted message + encrypted AES key
 ```
 
 ### Receive Message 
 
 ```mermaid
 sequenceDiagram
-    MessageServer->>Client: Receive encrypted messages + encrypted AES key
-    Client->>Client: Get his own private key
-    Client->>Client: Decrypt AES key with RSA private key
-    Client->>Client: Decrypt message with AES key
+    BackEnd->>Front: Receive encrypted messages + encrypted AES key
+    Front->>Front: Get his own private key
+    Front->>Front: Decrypt AES key with RSA private key
+    Front->>Front: Decrypt message with AES key
 ```
