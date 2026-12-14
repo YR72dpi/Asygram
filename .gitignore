@@ -5,3 +5,4 @@ redis.conf
 /docker
 *.bat
 .env
+back/config/*
