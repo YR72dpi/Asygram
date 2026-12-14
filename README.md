@@ -106,12 +106,12 @@ separate database storage and publishes PostgreSQL on port `5433` by default.
 
 - Create groups
 - send image (transmit the base64) (which means that you have to determine the type of message)
-- passing all of the stack in typescript (no php) (or in Go, who know ?)
 - Reload /chat when fetching contact fail
 - Versionning (de)crypting message mode
 - Show how many unseen message by contact
 - Save private key on the serveur, crypted by a password defined by the user
 - Get contact list only if there is a private key set
+
 ## Support me 😘
 
 <a href="http://buymeacoffee.com/yr72dpi">
