@@ -22,13 +22,13 @@ beforeAll(async () => {
     mitnickKeys = await RsaLib.generateRSAKeyPair();
 
     u1 = {
-        id: "1",
+        id: String(Math.floor(Math.random() * (10000 - 1 + 1)) + 1),
         username: "Snowden",
         publicKey: btoa(snowdenKeys.publicKey)
     }
 
     u2 = {
-        id: "2",
+        id: String(Math.floor(Math.random() * (10000 - 1 + 1)) + 1),
         username: "Mitnick",
         publicKey: btoa(mitnickKeys.publicKey),
     }
@@ -43,6 +43,7 @@ describe("Generate right room id", () => {
         const roomNameBA = ChatLib.getRoomName(u2, u1)
 
         expect(roomNameAB).toBe(roomNameBA)
+        expect(roomNameAB.length).toBe(255)
     });
 
 });
