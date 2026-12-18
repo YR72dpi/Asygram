@@ -20,11 +20,13 @@ jobs:
 
   unit-test-nextjs:
     needs:
-      - lint-nextjs
+      - security-go
+      - security-nextjs
     uses: ./.github/workflows/unit-test-nextjs.yml
 
   deploy:
     needs:
+      - lint-nextjs
       - unit-test-nextjs
     runs-on: [self-hosted, pi5]
     steps:

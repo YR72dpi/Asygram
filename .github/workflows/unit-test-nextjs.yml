@@ -9,7 +9,7 @@ on:
 
 jobs:
   unit-tests-nextjs:
-    runs-on: [self-hosted, vps]
+    runs-on: [self-hosted, pi5]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
