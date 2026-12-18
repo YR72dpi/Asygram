@@ -19,7 +19,7 @@ export function Chat({
     receiverDataForChat, // the one who receive the message (your friend)
     setContactData
 }: ChatProps) {
-    const [messages, setMessages] = useState<ChatPayload>([])
+    const [messages, setMessages] = useState<ChatPayload[]>([])
     const [isMessagesLoaded, setIsMessagesLoaded] = useState(false)
     const ws = useRef<WebSocket | null>(null)
     const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -62,7 +62,6 @@ export function Chat({
                     if (privateKey?.privateKey && privateKey.privateKey) {
 
                         const decryptedMessage = await payloadToMessage(parsedMessage, privateKey)
-                        console.log(decryptedMessage)
                         setMessages(prev => [...prev, decryptedMessage]);
 
                     }
@@ -125,11 +124,9 @@ export function Chat({
                 }
 
                 const formatedMessageReceiver = await messageToPayload(receiverDataForChat, messageToSend)
-                console.log(formatedMessageReceiver)
 
                 if (haveToSaveMessage) {
                     const formatedMessageSender = await messageToPayload(senderDataForChat, messageToSend)
-                    console.log(formatedMessageReceiver)
                     await saveMessages(
                         formatedMessageSender,
                         formatedMessageReceiver
