@@ -6,7 +6,7 @@ import { sha256 } from "./sha256";
 
 export type MessagePayload = {
     fromUsername: string,
-    dateTime: Date,
+    dateTime: string,
     messageHash: string,
 
     messageCryptedAES: string,
@@ -27,7 +27,7 @@ export const messageToPayload = async (
     const payload: MessagePayload =  {
         fromUsername: userData.username,
         messageHash: messageHash,
-        dateTime: (new Date()),
+        dateTime: (new Date()).toISOString(),
         messageCryptedAES: aesCryptedMessage.encryptedData,
         aesInitialValue: aesCryptedMessage.iv,
         aesKeyCryptedRSA: AESKeyCryptedWithRSA
@@ -51,7 +51,7 @@ export const payloadToMessage = async (
     const payload: ChatPayload =  {
         message: decryptedMessageAES,
         from: cryptedPayload.fromUsername,
-        date: (new Date(cryptedPayload.dateTime)).toISOString(),
+        dateTime: (new Date(cryptedPayload.dateTime)).toISOString(),
     }
 
     return payload

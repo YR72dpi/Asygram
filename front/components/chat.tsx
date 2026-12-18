@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
-import { ChatLib, ChatProps, RecoverRegisteredMessage } from "@/lib/ChatLib";
+import { ChatLib, ChatPayload, ChatProps, RecoverRegisteredMessage } from "@/lib/ChatLib";
 import {MessagePayload, payloadToMessage} from "@/lib/Crypto/PayloadManager"
 import { SwDb } from "@/lib/SwDatabase";
 import { AesLib } from "@/lib/Crypto/AesLib";
@@ -19,7 +19,7 @@ export function Chat({
     receiverDataForChat, // the one who receive the message (your friend)
     setContactData
 }: ChatProps) {
-    const [messages, setMessages] = useState<{ from: string; message: string; dateTime: string }[]>([])
+    const [messages, setMessages] = useState<ChatPayload>([])
     const [isMessagesLoaded, setIsMessagesLoaded] = useState(false)
     const ws = useRef<WebSocket | null>(null)
     const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -56,18 +56,14 @@ export function Chat({
             try {
                 const parsedMessage: MessagePayload = JSON.parse(event.data);
 
-                if (parsedMessage.fromUsername !== senderDataForChat.username) {
+                if (parsedMessage.fromUsername === senderDataForChat.username) {
                     const privateKey = await SwDb.getPrivateKey();
 
                     if (privateKey?.privateKey && privateKey.privateKey) {
 
                         const decryptedMessage = await payloadToMessage(parsedMessage, privateKey)
-
-                        setMessages(prev => [...prev, {
-                            from: parsedMessage.fromUsername,
-                            message: decryptedMessage,
-                            dateTime: (new Date(parsedMessage.dateTime)).toISOString()
-                        }]);
+                        console.log(decryptedMessage)
+                        setMessages(prev => [...prev, decryptedMessage]);
 
                     }
                 }
@@ -129,9 +125,11 @@ export function Chat({
                 }
 
                 const formatedMessageReceiver = await messageToPayload(receiverDataForChat, messageToSend)
+                console.log(formatedMessageReceiver)
 
                 if (haveToSaveMessage) {
                     const formatedMessageSender = await messageToPayload(senderDataForChat, messageToSend)
+                    console.log(formatedMessageReceiver)
                     await saveMessages(
                         formatedMessageSender,
                         formatedMessageReceiver
@@ -139,8 +137,6 @@ export function Chat({
                 }
 
                 ws.current?.send(JSON.stringify(formatedMessageReceiver));
-
-                
 
                 setMessages(prev => [...prev, {
                     from: senderDataForChat.username,
@@ -237,7 +233,7 @@ export function Chat({
                         const result = await response.json() as RecoverRegisteredMessage;
                         if (cancelled) return;
 
-                        const decryptedMessages: { fromUsername: string, messageHash: string, dateTime: Date }[] = [];
+                        const decryptedMessages: ChatPayload[] = [];
 
                         for (const payloadString of result.messagesRegistered) {
                             const payload = JSON.parse(atob(payloadString)) as MessagePayload;
@@ -359,7 +355,7 @@ export function Chat({
                                         {msg.message}
                                     </p>
                                     <p className="text-xs text-gray-600 opacity-70 text-right">
-                                        {ChatLib.dateTimeFormat(msg.date)}
+                                        {ChatLib.dateTimeFormat(msg.dateTime)}
                                     </p>
                                 </div>
                             </div>
