@@ -7,18 +7,25 @@ on:
   workflow_dispatch:
 
 jobs:
-  lint-nextjs:
-    uses: ./.github/workflows/lint-nextjs.yml
   security-go:
     uses: ./.github/workflows/security-check-go.yml
   security-nextjs:
     uses: ./.github/workflows/security-check-nextjs.yml
 
-  deploy:
+  lint-nextjs:
     needs:
-      - lint-nextjs
       - security-go
       - security-nextjs
+    uses: ./.github/workflows/lint-nextjs.yml
+
+  unit-test-nextjs:
+    needs:
+      - lint-nextjs
+    uses: ./.github/workflows/unit-test-nextjs.yml
+
+  deploy:
+    needs:
+      - unit-test-nextjs
     runs-on: [self-hosted, pi5]
     steps:
       - run: |
