@@ -63,7 +63,7 @@ export class ChatLib {
         const key2 = BigInt("0x" + Array.from(Uint8Array.from(majorKey, c => c.charCodeAt(0)).reverse()).map(b => b.toString(16).padStart(2, "0")).join(""));
         const multiple = (key1 * key2).toString(36);
 
-        const usersIds = [parseInt(u1.id), parseInt(u2.id)].sort().join(":")
+        const usersIds = [parseInt(u1.id), parseInt(u2.id)].sort().join(":") + ":"
         const slicedKeys = multiple.slice(0, 255 - usersIds.length)
 
         const roomId = usersIds + slicedKeys
