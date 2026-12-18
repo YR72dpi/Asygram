@@ -61,7 +61,7 @@ describe("PayloadManager (integration, real encryption)", () => {
         expect(result.message).toBe(message);
     });
 
-    it("handles a long message", async () => {
+    it("handles a long message (60k symbols)", async () => {
         const message = "lorem ipsum ".repeat(5000);
         const payload = await messageToPayload(toUserData(aliceKeys), message);
         const result = await payloadToMessage(payload, toPrivateKey(aliceKeys));
