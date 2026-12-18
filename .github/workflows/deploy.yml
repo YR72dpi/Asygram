@@ -41,5 +41,11 @@ jobs:
       - name: Mettre à jour le dépôt distant
         run: ssh debian@${{ secrets.ip }} "cd ~/Asygram && git pull origin beta"
 
-      - name: Redémarrage du docker
-        run: ssh debian@${{secrets.ip}} "cd ~/Asygram && sudo docker compose build back && sudo docker compose build front && sudo docker compose up -d"
+      - name: Rebuild du Back
+        run: ssh debian@${{secrets.ip}} "cd ~/Asygram && sudo docker compose build back"
+      
+      - name: Rebuild du Front
+        run: ssh debian@${{secrets.ip}} "cd ~/Asygram && sudo docker compose build front "
+      
+      - name: Redémarrage
+        run: ssh debian@${{secrets.ip}} "cd ~/Asygram && sudo docker compose up -d"
