@@ -1,15 +1,17 @@
-name: Unit Tests - NextJS
-
+name: Lint & Test - NextJS
 on:
   push:
-    branches: [main]
+    branches:
+      - dev
   pull_request:
+    branches:
+      - dev
   workflow_call:
   workflow_dispatch:
 
 jobs:
-  unit-tests-nextjs:
-    runs-on: [self-hosted, pi5]
+  lint-n-test-nextjs:
+    runs-on: [self-hosted, vps]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -18,12 +20,14 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: front/package-lock.json
 
       - name: Install dependencies
         working-directory: ./front
         run: npm ci
+
+      - name: Lint code
+        working-directory: ./front
+        run: npm run lint
 
       - name: Run unit tests
         working-directory: ./front

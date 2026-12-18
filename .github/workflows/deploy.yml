@@ -12,22 +12,15 @@ jobs:
   security-nextjs:
     uses: ./.github/workflows/security-check-nextjs.yml
 
-  lint-nextjs:
+  lint-n-test-nextjs:
     needs:
       - security-go
       - security-nextjs
-    uses: ./.github/workflows/lint-nextjs.yml
-
-  unit-test-nextjs:
-    needs:
-      - security-go
-      - security-nextjs
-    uses: ./.github/workflows/unit-test-nextjs.yml
+    uses: ./.github/workflows/lint-n-test-nextjs.yml
 
   deploy:
     needs:
-      - lint-nextjs
-      - unit-test-nextjs
+      - lint-n-test-nextjs
     runs-on: [self-hosted, pi5]
     steps:
       - run: |
