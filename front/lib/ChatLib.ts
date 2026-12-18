@@ -51,8 +51,9 @@ export class ChatLib {
             return formatted
         }
 
-    // TODO : make the room name less guessable
-    static getRoomName(id1: string, id2: string) {
-        return [id1, id2].sort().join("");
+    static getRoomName(u1: SenderDataForChat, u2: SenderDataForChat): string {
+        const key1 = BigInt("0x" + Array.from(Uint8Array.from(atob(u1.publicKey), c => c.charCodeAt(0))).map(b => b.toString(16).padStart(2, "0")).join(""));
+        const key2 = BigInt("0x" + Array.from(Uint8Array.from(atob(u2.publicKey), c => c.charCodeAt(0))).map(b => b.toString(16).padStart(2, "0")).join(""));
+        return (key1 * key2).toString(16);
     }
 }

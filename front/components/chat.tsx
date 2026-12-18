@@ -32,7 +32,7 @@ export function Chat({
     const [isSavedMessagesPrinted, setIsSavedMessagePrint] = useState<boolean>(false)
     const showLanguageSelector = process.env.NEXT_PUBLIC_GPT_URL+"" !== "";
 
-    const room = ChatLib.getRoomName(senderDataForChat.id, receiverDataForChat.id)
+    const room = ChatLib.getRoomName(senderDataForChat, receiverDataForChat)
     const reconnectInterval = useRef<NodeJS.Timeout | undefined>(undefined);
 
     const connectWebSocket = useCallback(() => {
