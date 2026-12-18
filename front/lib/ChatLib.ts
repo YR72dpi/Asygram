@@ -53,7 +53,9 @@ export class ChatLib {
 
     static getRoomName(u1: SenderDataForChat, u2: SenderDataForChat): string {
         const key1 = BigInt("0x" + Array.from(Uint8Array.from(atob(u1.publicKey), c => c.charCodeAt(0))).map(b => b.toString(16).padStart(2, "0")).join(""));
-        const key2 = BigInt("0x" + Array.from(Uint8Array.from(atob(u2.publicKey), c => c.charCodeAt(0))).map(b => b.toString(16).padStart(2, "0")).join(""));
-        return (key1 * key2).toString(16);
+        const key2 = BigInt("0x" + Array.from(Uint8Array.from(atob(u2.publicKey), c => c.charCodeAt(0)).reverse()).map(b => b.toString(16).padStart(2, "0")).join(""));
+        const multiple = (key1 * key2).toString(36);
+        let roomId = multiple.slice(0, 254)
+        return roomId
     }
 }
