@@ -2,11 +2,8 @@
  * @jest-environment node
  */
 import { webcrypto } from "node:crypto";
-// TODO: adjust this path to where RSAKeyTransmission.ts really lives
 import { RSAKeyTransmission, QRCodeData } from "../../../lib/RsaPrivateKeyTransfert/TransfertEncryptionManager";
 import { RsaLib } from "../../../lib/Crypto/RsaLib";
-
-// No mocks for the encryption part: real AES-GCM and the real password key derivation.
 
 jest.setTimeout(30000); // key derivation + RSA key generation can be slow (pi5 runner)
 
