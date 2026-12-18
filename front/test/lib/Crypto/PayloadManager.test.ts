@@ -50,7 +50,7 @@ describe("PayloadManager (integration, real encryption)", () => {
 
         expect(result.message).toBe(sentence);
         expect(result.from).toBe("alice");
-        expect(result.date).toBe(payload.dateTime.toISOString());
+        expect(result.dateTime).toBe((new Date(payload.dateTime)).toISOString());
     });
 
     it("handles special characters, accents and emojis", async () => {
