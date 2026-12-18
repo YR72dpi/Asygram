@@ -1,197 +1,121 @@
+/**
+ * @jest-environment node
+ */
+import { webcrypto } from "node:crypto";
 import { messageToPayload, payloadToMessage, MessagePayload } from "../../../lib/Crypto/PayloadManager";
-import { AesLib } from "../../../lib/Crypto/AesLib";
-import { RsaLib } from "../../../lib/Crypto/RsaLib";
-import { sha256 } from "../../../lib/Crypto/sha256";
+import { RsaLib, KeyPair } from "../../../lib/Crypto/RsaLib";
+import { sha256 } from "@/lib/Crypto/sha256";
 
-// On mocke les libs de crypto : on teste uniquement la logique de PayloadManager
-jest.mock("../../../lib/Crypto/AesLib", () => ({
-    AesLib: {
-        generateAESKey: jest.fn(),
-        textToCrypted: jest.fn(),
-        cryptedToText: jest.fn(),
-    },
-}));
-jest.mock("../../../lib/Crypto/RsaLib", () => ({
-    RsaLib: {
-        textToCrypted: jest.fn(),
-        cryptedToText: jest.fn(),
-    },
-}));
-jest.mock("../../../lib/Crypto/sha256", () => ({ sha256: jest.fn() }));
+// Test d'intégration : AUCUN mock. Vraies clés RSA générées à la volée,
+// vrai AES-GCM, vrai sha256.
 
-const mAes = AesLib as jest.Mocked<typeof AesLib>;
-const mRsa = RsaLib as jest.Mocked<typeof RsaLib>;
-const mSha = sha256 as jest.MockedFunction<typeof sha256>;
+jest.setTimeout(30000); // la génération de clés RSA 2048 peut être lente (runner pi5)
 
-const PUBLIC_KEY_PEM = "-----PUBLIC KEY-----";
-const PRIVATE_KEY_PEM = "-----PRIVATE KEY-----";
+let aliceKeys: KeyPair;
+let otherKeys: KeyPair;
 
-// Les clés sont stockées en base64 (le code fait atob dessus)
-const userData = {
-    username: "alice",
-    publicKey: btoa(PUBLIC_KEY_PEM),
-} as any;
+// PayloadManager fait atob() sur les clés : elles sont stockées en base64 (du PEM)
+const toUserData = (keys: KeyPair, username = "alice") => ({ username, publicKey: btoa(keys.publicKey) }) as any;
+const toPrivateKey = (keys: KeyPair) => ({ privateKey: btoa(keys.privateKey) }) as any;
 
-const privateKey = { privateKey: btoa(PRIVATE_KEY_PEM) } as any;
+beforeAll(async () => {
+    // RsaLib utilise window.crypto, AesLib utilise crypto : on expose les deux en environnement node
+    if (!globalThis.crypto?.subtle) Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+    if (typeof (globalThis as any).window === "undefined") (globalThis as any).window = globalThis;
+    
+    aliceKeys = await RsaLib.generateRSAKeyPair();
+    otherKeys = await RsaLib.generateRSAKeyPair();
+});
 
-describe("PayloadManager", () => {
-    beforeEach(() => {
-        jest.resetAllMocks();
+afterAll(() => { delete (globalThis as any).window; });
+
+describe("PayloadManager (intégration, vrais chiffrements)", () => {
+    it("retrouve le message d'origine après chiffrement puis déchiffrement", async () => {
+
+        const sentence = `
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, 
+          sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+        `
+        const sentenceSha256 = await sha256(sentence)
+
+        const payload = await messageToPayload(toUserData(aliceKeys), sentence);
+        const result = await payloadToMessage(payload, toPrivateKey(aliceKeys));
+
+        const resultMessageSha256 = await sha256(result.message)
+
+
+        expect(sentenceSha256).toBe(payload.messageHash)
+        expect(payload.messageHash).toBe(resultMessageSha256)
+        expect(resultMessageSha256).toBe(sentenceSha256)
+
+        expect(result.message).toBe(sentence);
+        expect(result.from).toBe("alice");
+        expect(result.date).toBe(payload.dateTime.toISOString());
     });
 
-    describe("messageToPayload", () => {
-        beforeEach(() => {
-            mSha.mockResolvedValue("hash-of-message");
-            mAes.generateAESKey.mockResolvedValue("aes-key" as any);
-            mAes.textToCrypted.mockResolvedValue({ encryptedData: "aes-encrypted", iv: "aes-iv" } as any);
-            mRsa.textToCrypted.mockResolvedValue("rsa-encrypted-aes-key" as any);
-        });
+    it("gère les caractères spéciaux, accents et emojis", async () => {
+        const message = "éàü ñ 日本語 👋🔐 \n multi-ligne";
+        const payload = await messageToPayload(toUserData(aliceKeys), message);
+        const result = await payloadToMessage(payload, toPrivateKey(aliceKeys));
 
-        it("construit le payload avec les bonnes valeurs", async () => {
-            const payload = await messageToPayload(userData, "hello");
-
-            expect(payload).toEqual({
-                fromUsername: "alice",
-                messageHash: "hash-of-message",
-                dateTime: expect.any(Date),
-                messageCryptedAES: "aes-encrypted",
-                aesInitialValue: "aes-iv",
-                aesKeyCryptedRSA: "rsa-encrypted-aes-key",
-            });
-        });
-
-        it("hash le message en clair", async () => {
-            await messageToPayload(userData, "hello");
-            expect(mSha).toHaveBeenCalledWith("hello");
-        });
-
-        it("chiffre le message en AES avec la clé générée", async () => {
-            await messageToPayload(userData, "hello");
-            expect(mAes.textToCrypted).toHaveBeenCalledWith("hello", "aes-key");
-        });
-
-        it("chiffre la clé AES en RSA avec la clé publique décodée (base64)", async () => {
-            await messageToPayload(userData, "hello");
-            expect(mRsa.textToCrypted).toHaveBeenCalledWith("aes-key", PUBLIC_KEY_PEM);
-        });
-
-        it("ne met jamais le message ni la clé AES en clair dans le payload", async () => {
-            const payload = await messageToPayload(userData, "hello");
-            const serialized = JSON.stringify(payload);
-            expect(serialized).not.toContain("hello");
-            expect(serialized).not.toContain('"aes-key"');
-        });
-
-        it("utilise la date courante", async () => {
-            jest.useFakeTimers().setSystemTime(new Date("2026-01-01T12:00:00Z"));
-            try {
-                const payload = await messageToPayload(userData, "hello");
-                expect(payload.dateTime.toISOString()).toBe("2026-01-01T12:00:00.000Z");
-            } finally {
-                jest.useRealTimers();
-            }
-        });
-
-        it("propage l'erreur si le chiffrement RSA échoue", async () => {
-            mRsa.textToCrypted.mockRejectedValue(new Error("rsa failure"));
-            await expect(messageToPayload(userData, "hello")).rejects.toThrow("rsa failure");
-        });
-
-        it("propage l'erreur si le chiffrement AES échoue", async () => {
-            mAes.textToCrypted.mockRejectedValue(new Error("aes failure"));
-            await expect(messageToPayload(userData, "hello")).rejects.toThrow("aes failure");
-        });
+        expect(result.message).toBe(message);
     });
 
-    describe("payloadToMessage", () => {
-        const cryptedPayload: MessagePayload = {
-            fromUsername: "bob",
-            dateTime: new Date("2026-03-04T05:06:07.000Z"),
-            messageHash: "hash-of-message",
-            messageCryptedAES: "aes-encrypted",
-            aesInitialValue: "aes-iv",
-            aesKeyCryptedRSA: "rsa-encrypted-aes-key",
+    it("gère un long message", async () => {
+        const message = "lorem ipsum ".repeat(5000);
+        const payload = await messageToPayload(toUserData(aliceKeys), message);
+        const result = await payloadToMessage(payload, toPrivateKey(aliceKeys));
+
+        expect(result.message).toBe(message);
+    });
+
+    it("fonctionne après sérialisation JSON (comme à travers le réseau)", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "via le réseau");
+        const received = JSON.parse(JSON.stringify(payload)) as MessagePayload;
+
+        const result = await payloadToMessage(received, toPrivateKey(aliceKeys));
+        expect(result.message).toBe("via le réseau");
+    });
+
+    it("ne contient pas le message en clair dans le payload", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "message-secret-123");
+        expect(JSON.stringify(payload)).not.toContain("message-secret-123");
+    });
+
+    it("produit un chiffré différent à chaque envoi (clé AES et iv aléatoires)", async () => {
+        const userData = toUserData(aliceKeys);
+        const p1 = await messageToPayload(userData, "même message");
+        const p2 = await messageToPayload(userData, "même message");
+
+        expect(p1.messageCryptedAES).not.toBe(p2.messageCryptedAES);
+        expect(p1.aesInitialValue).not.toBe(p2.aesInitialValue);
+        expect(p1.aesKeyCryptedRSA).not.toBe(p2.aesKeyCryptedRSA);
+        // le hash du message, lui, est identique
+        expect(p1.messageHash).toBe(p2.messageHash);
+    });
+
+    it("échoue avec la clé privée d'un autre utilisateur", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "pour alice seulement");
+        await expect(payloadToMessage(payload, toPrivateKey(otherKeys))).rejects.toThrow();
+    });
+
+    it("échoue si le message chiffré est modifié (intégrité AES-GCM)", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "message intact");
+        const first = payload.messageCryptedAES[0];
+        const tampered: MessagePayload = {
+            ...payload,
+            messageCryptedAES: (first === "A" ? "B" : "A") + payload.messageCryptedAES.slice(1),
         };
 
-        beforeEach(() => {
-            mRsa.cryptedToText.mockResolvedValue("aes-key" as any);
-            mAes.cryptedToText.mockResolvedValue("hello" as any);
-            mSha.mockResolvedValue("hash-of-message");
-        });
-
-        it("retourne le ChatPayload déchiffré", async () => {
-            const result = await payloadToMessage(cryptedPayload, privateKey);
-
-            expect(result).toEqual({
-                message: "hello",
-                from: "bob",
-                date: "2026-03-04T05:06:07.000Z",
-            });
-        });
-
-        it("déchiffre la clé AES avec la clé privée décodée (base64)", async () => {
-            await payloadToMessage(cryptedPayload, privateKey);
-            expect(mRsa.cryptedToText).toHaveBeenCalledWith("rsa-encrypted-aes-key", PRIVATE_KEY_PEM);
-        });
-
-        it("déchiffre le message AES avec les bons paramètres (données, iv, clé)", async () => {
-            await payloadToMessage(cryptedPayload, privateKey);
-            expect(mAes.cryptedToText).toHaveBeenCalledWith("aes-encrypted", "aes-iv", "aes-key");
-        });
-
-        it("recalcule le hash sur le message déchiffré", async () => {
-            await payloadToMessage(cryptedPayload, privateKey);
-            expect(mSha).toHaveBeenCalledWith("hello");
-        });
-
-        it("lève une erreur si le hash ne correspond pas (message altéré)", async () => {
-            mSha.mockResolvedValue("another-hash");
-            await expect(payloadToMessage(cryptedPayload, privateKey)).rejects.toThrow(
-                "sha256 from payload and calculated from decrypted message not equals"
-            );
-        });
-
-        it("accepte dateTime sérialisée en string (payload reçu en JSON)", async () => {
-            const jsonPayload = JSON.parse(JSON.stringify(cryptedPayload)) as MessagePayload;
-            const result = await payloadToMessage(jsonPayload, privateKey);
-            expect(result.date).toBe("2026-03-04T05:06:07.000Z");
-        });
-
-        it("propage l'erreur si le déchiffrement RSA échoue", async () => {
-            mRsa.cryptedToText.mockRejectedValue(new Error("bad private key"));
-            await expect(payloadToMessage(cryptedPayload, privateKey)).rejects.toThrow("bad private key");
-            expect(mAes.cryptedToText).not.toHaveBeenCalled();
-        });
+        await expect(payloadToMessage(tampered, toPrivateKey(aliceKeys))).rejects.toThrow();
     });
 
-    describe("aller-retour messageToPayload -> payloadToMessage", () => {
-        it("retrouve le message d'origine", async () => {
-            // Fakes réversibles simulant un vrai chiffrement
-            mSha.mockImplementation(async (s: string) => `sha(${s})`);
-            mAes.generateAESKey.mockResolvedValue("k" as any);
-            mAes.textToCrypted.mockImplementation(async (text: string, key: any) => ({
-                encryptedData: `aes[${key}](${text})`,
-                iv: "iv",
-            }) as any);
-            mAes.cryptedToText.mockImplementation(async (data: string, _iv: string, key: any) => {
-                const prefix = `aes[${key}](`;
-                if (!data.startsWith(prefix)) throw new Error("bad key");
-                return data.slice(prefix.length, -1) as any;
-            });
-            mRsa.textToCrypted.mockImplementation(async (text: any, pub: string) => `rsa[${pub}](${text})` as any);
-            mRsa.cryptedToText.mockImplementation(async (data: string) => {
-                // Dans cette fake, la "clé privée" correspond à la "clé publique"
-                const match = data.match(/^rsa\[.*\]\((.*)\)$/);
-                if (!match) throw new Error("bad rsa");
-                return match[1] as any;
-            });
+    it("échoue si le hash du payload est modifié", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "message intact");
+        const tampered: MessagePayload = { ...payload, messageHash: "0".repeat(64) };
 
-            const payload = await messageToPayload(userData, "salut 👋 éàü");
-            const result = await payloadToMessage(payload, privateKey);
-
-            expect(result.message).toBe("salut 👋 éàü");
-            expect(result.from).toBe("alice");
-            expect(result.date).toBe(payload.dateTime.toISOString());
-        });
+        await expect(payloadToMessage(tampered, toPrivateKey(aliceKeys))).rejects.toThrow(
+            "sha256 from payload and calculated from decrypted message not equals"
+        );
     });
 });
