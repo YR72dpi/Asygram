@@ -55,12 +55,12 @@ export class ChatLib {
 
         const sortedKeyArray = [u1.publicKey, u2.publicKey].sort()
 
-        let minorKey = atob(sortedKeyArray[0]).replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "")
-        let majorKey = atob(sortedKeyArray[1]).replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "")
-
-
+        const minorKey = atob(sortedKeyArray[0]).replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "")
+        const majorKey = atob(sortedKeyArray[1]).replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "")
+        
         const key1 = BigInt("0x" + Array.from(Uint8Array.from(minorKey, c => c.charCodeAt(0))).map(b => b.toString(16).padStart(2, "0")).join(""));
         const key2 = BigInt("0x" + Array.from(Uint8Array.from(majorKey, c => c.charCodeAt(0)).reverse()).map(b => b.toString(16).padStart(2, "0")).join(""));
+        
         const multiple = (key1 * key2).toString(36);
 
         const usersIds = [parseInt(u1.id), parseInt(u2.id)].sort().join(":") + ":"
