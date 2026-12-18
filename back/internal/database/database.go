@@ -13,8 +13,6 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
-
-	"asygram/back/internal/models"
 )
 
 // Connect opens a PostgreSQL connection pool from a Symfony-style
@@ -46,15 +44,6 @@ func Connect(databaseURL string, logger *logrus.Logger) (*gorm.DB, error) {
 	sqlDB.SetMaxOpenConns(20)
 	sqlDB.SetMaxIdleConns(5)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
-
-	if err := db.AutoMigrate(
-		&models.User{},
-		&models.Friendship{},
-		&models.MessageRegister{},
-		&models.UserNotificationSubscription{},
-	); err != nil {
-		return nil, fmt.Errorf("auto-migration failed: %w", err)
-	}
 
 	return db, nil
 }

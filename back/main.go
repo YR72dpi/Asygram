@@ -45,7 +45,13 @@ func main() {
 	if err != nil {
 		logger.WithError(err).Fatal("Unable to connect to database")
 	}
-	logger.Info("Database connection established and schema migrated")
+	logger.Info("Database connection established")
+
+	if err := database.Migrate(db); err != nil {
+		logger.WithError(err).Fatal("Unable to migrate database schema")
+	}
+	logger.Info("Database schema migrated successfully")
+
 
 	jwtService, err := auth.NewJWTService(cfg.JWTPrivateKeyPath, cfg.JWTPublicKeyPath, cfg.JWTPassphrase, cfg.JWTTokenTTL)
 	if err != nil {
