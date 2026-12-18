@@ -276,7 +276,7 @@ export function Chat({
     }, []);
 
     useEffect(() => {
-        console.log("Connecting to room:", room);
+        console.log("Connecting to room");
         connectWebSocket();
 
         return () => {
