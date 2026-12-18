@@ -127,6 +127,10 @@ export function Chat({
 
                 if (haveToSaveMessage) {
                     const formatedMessageSender = await messageToPayload(senderDataForChat, messageToSend)
+
+                    formatedMessageReceiver.fromUsername = senderDataForChat.username
+                    formatedMessageSender.fromUsername = senderDataForChat.username
+
                     await saveMessages(
                         formatedMessageSender,
                         formatedMessageReceiver
@@ -349,7 +353,7 @@ export function Chat({
                                     }
                         `}>
                                     <p className="text-sm leading-relaxed mb-1">
-                                        {msg.message}
+                                       {msg.from} {msg.message}
                                     </p>
                                     <p className="text-xs text-gray-600 opacity-70 text-right">
                                         {ChatLib.dateTimeFormat(msg.dateTime)}
