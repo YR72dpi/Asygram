@@ -6,34 +6,34 @@ import { messageToPayload, payloadToMessage, MessagePayload } from "../../../lib
 import { RsaLib, KeyPair } from "../../../lib/Crypto/RsaLib";
 import { sha256 } from "@/lib/Crypto/sha256";
 
-// Test d'intégration : AUCUN mock. Vraies clés RSA générées à la volée,
-// vrai AES-GCM, vrai sha256.
+// Integration test: NO mocks. Real RSA keys generated on the fly,
+// real AES-GCM, real sha256.
 
-jest.setTimeout(30000); // la génération de clés RSA 2048 peut être lente (runner pi5)
+jest.setTimeout(30000); // generating 2048-bit RSA keys can be slow (pi5 runner)
 
 let aliceKeys: KeyPair;
 let otherKeys: KeyPair;
 
-// PayloadManager fait atob() sur les clés : elles sont stockées en base64 (du PEM)
+// PayloadManager calls atob() on the keys: they are stored as base64 (of the PEM)
 const toUserData = (keys: KeyPair, username = "alice") => ({ username, publicKey: btoa(keys.publicKey) }) as any;
 const toPrivateKey = (keys: KeyPair) => ({ privateKey: btoa(keys.privateKey) }) as any;
 
 beforeAll(async () => {
-    // RsaLib utilise window.crypto, AesLib utilise crypto : on expose les deux en environnement node
+    // RsaLib uses window.crypto, AesLib uses crypto: expose both in the node environment
     if (!globalThis.crypto?.subtle) Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
     if (typeof (globalThis as any).window === "undefined") (globalThis as any).window = globalThis;
-    
+
     aliceKeys = await RsaLib.generateRSAKeyPair();
     otherKeys = await RsaLib.generateRSAKeyPair();
 });
 
 afterAll(() => { delete (globalThis as any).window; });
 
-describe("PayloadManager (intégration, vrais chiffrements)", () => {
-    it("retrouve le message d'origine après chiffrement puis déchiffrement", async () => {
+describe("PayloadManager (integration, real encryption)", () => {
+    it("recovers the original message after encryption then decryption", async () => {
 
         const sentence = `
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit, 
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit,
           sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
         `
         const sentenceSha256 = await sha256(sentence)
@@ -53,15 +53,15 @@ describe("PayloadManager (intégration, vrais chiffrements)", () => {
         expect(result.date).toBe(payload.dateTime.toISOString());
     });
 
-    it("gère les caractères spéciaux, accents et emojis", async () => {
-        const message = "éàü ñ 日本語 👋🔐 \n multi-ligne";
+    it("handles special characters, accents and emojis", async () => {
+        const message = "éàü ñ 日本語 👋🔐 \n multi-line";
         const payload = await messageToPayload(toUserData(aliceKeys), message);
         const result = await payloadToMessage(payload, toPrivateKey(aliceKeys));
 
         expect(result.message).toBe(message);
     });
 
-    it("gère un long message", async () => {
+    it("handles a long message", async () => {
         const message = "lorem ipsum ".repeat(5000);
         const payload = await messageToPayload(toUserData(aliceKeys), message);
         const result = await payloadToMessage(payload, toPrivateKey(aliceKeys));
@@ -69,38 +69,38 @@ describe("PayloadManager (intégration, vrais chiffrements)", () => {
         expect(result.message).toBe(message);
     });
 
-    it("fonctionne après sérialisation JSON (comme à travers le réseau)", async () => {
-        const payload = await messageToPayload(toUserData(aliceKeys), "via le réseau");
+    it("works after JSON serialization (as over the network)", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "over the network");
         const received = JSON.parse(JSON.stringify(payload)) as MessagePayload;
 
         const result = await payloadToMessage(received, toPrivateKey(aliceKeys));
-        expect(result.message).toBe("via le réseau");
+        expect(result.message).toBe("over the network");
     });
 
-    it("ne contient pas le message en clair dans le payload", async () => {
-        const payload = await messageToPayload(toUserData(aliceKeys), "message-secret-123");
-        expect(JSON.stringify(payload)).not.toContain("message-secret-123");
+    it("does not contain the plaintext message in the payload", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "secret-message-123");
+        expect(JSON.stringify(payload)).not.toContain("secret-message-123");
     });
 
-    it("produit un chiffré différent à chaque envoi (clé AES et iv aléatoires)", async () => {
+    it("produces a different ciphertext on each send (random AES key and iv)", async () => {
         const userData = toUserData(aliceKeys);
-        const p1 = await messageToPayload(userData, "même message");
-        const p2 = await messageToPayload(userData, "même message");
+        const p1 = await messageToPayload(userData, "same message");
+        const p2 = await messageToPayload(userData, "same message");
 
         expect(p1.messageCryptedAES).not.toBe(p2.messageCryptedAES);
         expect(p1.aesInitialValue).not.toBe(p2.aesInitialValue);
         expect(p1.aesKeyCryptedRSA).not.toBe(p2.aesKeyCryptedRSA);
-        // le hash du message, lui, est identique
+        // the message hash, however, is identical
         expect(p1.messageHash).toBe(p2.messageHash);
     });
 
-    it("échoue avec la clé privée d'un autre utilisateur", async () => {
-        const payload = await messageToPayload(toUserData(aliceKeys), "pour alice seulement");
+    it("fails with another user's private key", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "for alice only");
         await expect(payloadToMessage(payload, toPrivateKey(otherKeys))).rejects.toThrow();
     });
 
-    it("échoue si le message chiffré est modifié (intégrité AES-GCM)", async () => {
-        const payload = await messageToPayload(toUserData(aliceKeys), "message intact");
+    it("fails if the encrypted message is tampered with (AES-GCM integrity)", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "intact message");
         const first = payload.messageCryptedAES[0];
         const tampered: MessagePayload = {
             ...payload,
@@ -110,8 +110,8 @@ describe("PayloadManager (intégration, vrais chiffrements)", () => {
         await expect(payloadToMessage(tampered, toPrivateKey(aliceKeys))).rejects.toThrow();
     });
 
-    it("échoue si le hash du payload est modifié", async () => {
-        const payload = await messageToPayload(toUserData(aliceKeys), "message intact");
+    it("fails if the payload hash is tampered with", async () => {
+        const payload = await messageToPayload(toUserData(aliceKeys), "intact message");
         const tampered: MessagePayload = { ...payload, messageHash: "0".repeat(64) };
 
         await expect(payloadToMessage(tampered, toPrivateKey(aliceKeys))).rejects.toThrow(
