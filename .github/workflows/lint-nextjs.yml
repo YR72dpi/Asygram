@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  security-check-nextjs:
+  lint-nextjs:
     runs-on: [self-hosted, vps]
     steps:
       - name: Checkout code
