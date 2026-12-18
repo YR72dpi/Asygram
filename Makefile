@@ -2,7 +2,7 @@
 
 dev:
 	@echo "\n\n\n=== Make sure you've done 'cp .env.example .env.dev' and edit it ! ===\n\n\n"
-	sudo docker compose -f docker-compose.dev.yml --env-file .env.dev up --build
+	sudo docker compose -f docker-compose.dev.yml --env-file .env.dev up
 
 vapid:
 	sudo apt-get install xxd -y
