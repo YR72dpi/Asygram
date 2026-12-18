@@ -56,7 +56,7 @@ export function Chat({
             try {
                 const parsedMessage: MessagePayload = JSON.parse(event.data);
 
-                if (parsedMessage.fromUsername === senderDataForChat.username) {
+                if (parsedMessage.fromUsername !== senderDataForChat.username) {
                     const privateKey = await SwDb.getPrivateKey();
 
                     if (privateKey?.privateKey && privateKey.privateKey) {
@@ -124,11 +124,10 @@ export function Chat({
                 }
 
                 const formatedMessageReceiver = await messageToPayload(receiverDataForChat, messageToSend)
+                formatedMessageReceiver.fromUsername = senderDataForChat.username
 
                 if (haveToSaveMessage) {
                     const formatedMessageSender = await messageToPayload(senderDataForChat, messageToSend)
-
-                    formatedMessageReceiver.fromUsername = senderDataForChat.username
                     formatedMessageSender.fromUsername = senderDataForChat.username
 
                     await saveMessages(
@@ -353,7 +352,7 @@ export function Chat({
                                     }
                         `}>
                                     <p className="text-sm leading-relaxed mb-1">
-                                       {msg.from} {msg.message}
+                                       {msg.message}
                                     </p>
                                     <p className="text-xs text-gray-600 opacity-70 text-right">
                                         {ChatLib.dateTimeFormat(msg.dateTime)}
