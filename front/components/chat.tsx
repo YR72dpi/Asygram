@@ -14,7 +14,6 @@ import { sendNotification } from "../lib/ServerAction/NotificationActions"
 import { Spinner } from "./ui/spinner";
 import { messageToPayload } from "@/lib/Crypto/PayloadManager";
 import { UserApi } from "@/lib/UserApi";
-import { RsaLib } from "@/lib/Crypto/RsaLib";
 
 export function Chat({
     senderDataForChat, // the one who send the message (you)
