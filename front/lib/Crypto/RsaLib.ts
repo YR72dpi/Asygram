@@ -58,7 +58,7 @@ export class RsaLib {
   }
 
   static generateRSAKeyPair = async (
-    keySize: number = 2048,
+    keySize: number = 4096,
     exponent: Uint8Array = new Uint8Array([1, 0, 1])
   ): Promise<KeyPair> => {
     if (!Number.isInteger(keySize) || keySize < 2048) {
