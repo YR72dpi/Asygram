@@ -14,6 +14,17 @@ export type MessagePayload = {
     aesKeyCryptedRSA: string
 }
 
+type dataForTranslate = {
+    language: string
+    sentence: string
+}
+
+type payloadForTranslate = {
+    dataForTranslate: string
+    iv: string
+    aesKeyCryptedRSA: string
+}
+
 export const messageToPayload = async (
     userData: neededUserDataForPayload,
     messageToSend: string
@@ -24,7 +35,7 @@ export const messageToPayload = async (
     const aesCryptedMessage = await AesLib.textToCrypted(messageToSend, AESKey)
     const AESKeyCryptedWithRSA = await RsaLib.textToCrypted(AESKey, atob(userData.publicKey))
 
-    const payload: MessagePayload =  {
+    const payload: MessagePayload = {
         fromUsername: userData.username,
         messageHash: messageHash,
         dateTime: (new Date()).toISOString(),
@@ -46,13 +57,36 @@ export const payloadToMessage = async (
     const decryptedMessageAES = await AesLib.cryptedToText(cryptedPayload.messageCryptedAES, cryptedPayload.aesInitialValue, decryptedAESKey)
     const decryptedMessageHash = await sha256(decryptedMessageAES)
 
-    if(messageHash !== decryptedMessageHash) throw new Error("sha256 from payload and calculated from decrypted message not equals")
+    if (messageHash !== decryptedMessageHash) throw new Error("sha256 from payload and calculated from decrypted message not equals")
 
-    const payload: ChatPayload =  {
+    const payload: ChatPayload = {
         message: decryptedMessageAES,
         from: cryptedPayload.fromUsername,
         dateTime: (new Date(cryptedPayload.dateTime)).toISOString(),
     }
 
     return payload
+}
+
+export const payloadForTranslate = async (
+    language: string, 
+    sentence: string, 
+    publicKey: string
+): Promise<[string, payloadForTranslate]> => {
+    const dataForTranslate: dataForTranslate = {
+        language: language,
+        sentence: sentence
+    }
+    const dataForTranslateJSON = JSON.stringify(dataForTranslate)
+
+    const AESKey = await AesLib.generateAESKey()
+    const aesCryptedMessage = await AesLib.textToCrypted(dataForTranslateJSON, AESKey)
+    const AESKeyCryptedWithRSA = await RsaLib.textToCrypted(AESKey, publicKey)
+
+
+    return [AESKey, {
+        "dataForTranslate": aesCryptedMessage.encryptedData,
+        "iv": aesCryptedMessage.iv,
+        "aesKeyCryptedRSA": AESKeyCryptedWithRSA
+    }]
 }

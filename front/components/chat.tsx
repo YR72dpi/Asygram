@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { ChatLib, ChatPayload, ChatProps, RecoverRegisteredMessage } from "@/lib/ChatLib";
-import {MessagePayload, payloadToMessage} from "@/lib/Crypto/PayloadManager"
+import {MessagePayload, payloadForTranslate, payloadToMessage,} from "@/lib/Crypto/PayloadManager"
 import { SwDb } from "@/lib/SwDatabase";
 import { AesLib } from "@/lib/Crypto/AesLib";
 import { ChevronLeftIcon, Send } from "lucide-react";
@@ -13,6 +13,8 @@ import { toast } from "sonner";
 import { sendNotification } from "../lib/ServerAction/NotificationActions"
 import { Spinner } from "./ui/spinner";
 import { messageToPayload } from "@/lib/Crypto/PayloadManager";
+import { UserApi } from "@/lib/UserApi";
+import { RsaLib } from "@/lib/Crypto/RsaLib";
 
 export function Chat({
     senderDataForChat, // the one who send the message (you)
@@ -95,18 +97,13 @@ export function Chat({
                     myHeaders.append("Authorization", "Bearer " + jwtToken);
                     myHeaders.append("Content-Type", "application/json");
 
-                    const app_secret = process.env.NEXT_PUBLIC_APP_SECRET ?? ""
-                    const cryptedTextToTranslate = await AesLib.textToCrypted(input, btoa(app_secret))
-                    const raw = JSON.stringify({
-                        "cryptedSentence": cryptedTextToTranslate.encryptedData,
-                        "iv": cryptedTextToTranslate.iv,
-                        "language": selectedLanguage
-                    });
+                    const serverPublicKey = await UserApi.getApiPublicKey();
+                    const [AESKey, payload] = await payloadForTranslate(selectedLanguage, messageToSend, serverPublicKey)                    
 
                     const response = await fetch(API_PROTOCOL + "://" + process.env.NEXT_PUBLIC_USER_HOST + "/api/protected/translate", {
                         method: "POST",
                         headers: myHeaders,
-                        body: raw,
+                        body: JSON.stringify(payload),
                         redirect: "follow"
                     });
 
@@ -115,7 +112,7 @@ export function Chat({
                         const translated = await AesLib.cryptedToText(
                             result.translatedCrypted,
                             result.iv,
-                            btoa(app_secret)
+                            AESKey
                         )
                         messageToSend = translated;
                     }

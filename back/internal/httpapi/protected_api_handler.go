@@ -8,7 +8,6 @@ import (
 	"time"
 	"fmt"
 	"strings"
-	"encoding/base64"
 
 	"github.com/gin-gonic/gin"
 
@@ -275,86 +274,102 @@ func (d *Dependencies) SelfNotificationSubscription(c *gin.Context) {
 	JSON(c, http.StatusOK, gin.H{"message": "ok", "data": notificationPayload})
 }
 
-// Translate mirrors ApiProtectedController::translate: proxies the raw
-// request body to the configured translation API and relays its result.
-type TranslateRequest struct {
-    CryptedSentence string `json:"cryptedSentence" binding:"required"`
-    IV              string `json:"iv" binding:"required"`
-    Language        string `json:"language" binding:"required"`
-}
 
+// TranslateRequest : la clé AES est chiffrée en RSA, les données sont chiffrées avec cette clé AES.
+type TranslateRequest struct {
+	DataForTranslate string `json:"dataForTranslate" binding:"required"`
+	IV               string `json:"iv" binding:"required"`
+	AesKeyCryptedRSA string `json:"aesKeyCryptedRSA" binding:"required"`
+}
+// TranslateData est le contenu de DataForTranslate après déchiffrement.
+type TranslateData struct {
+	Sentence string `json:"sentence"`
+	Language string `json:"language"`
+}
 func (d *Dependencies) Translate(c *gin.Context) {
 	var payload TranslateRequest
-
 	if err := c.ShouldBindJSON(&payload); err != nil {
 		JSON(c, http.StatusBadRequest, gin.H{"message": "Invalid request body"})
 		return
 	}
+	d.Logger.WithFields(map[string]interface{}{
+		"dataForTranslate": payload.DataForTranslate,
+		"iv":               payload.IV,
+		"aesKeyCryptedRSA": payload.AesKeyCryptedRSA,
+	}).Info("Translate payload")
 
-	// Decrypt
-	text, err := cryptoutil.CryptedToText(
-		payload.CryptedSentence,
-		payload.IV,
-		base64.StdEncoding.EncodeToString([]byte(d.Config.AppSecret)),
-	)
+	// Clé AES (base64) chiffrée par le client avec la clé publique du serveur
+	aesKey, err := d.RSAService.Decrypt(payload.AesKeyCryptedRSA)
 	if err != nil {
+		d.Logger.WithError(err).Error("Error while decrypting AES key")
 		JSON(c, http.StatusBadRequest, gin.H{"message": "Unable to decrypt message"})
 		return
 	}
 
-	// Build request
-	requestBody := map[string]interface{}{
+	text, err := cryptoutil.CryptedToText(payload.DataForTranslate, payload.IV, aesKey)
+	if err != nil {
+		d.Logger.WithError(err).Error("Error while decrypting data to translate")
+		JSON(c, http.StatusBadRequest, gin.H{"message": "Unable to decrypt message"})
+		return
+	}
+
+	var data TranslateData
+	if err := json.Unmarshal([]byte(text), &data); err != nil || data.Sentence == "" || data.Language == "" {
+		JSON(c, http.StatusBadRequest, gin.H{"message": "Invalid data to translate"})
+		return
+	}
+
+	body, err := json.Marshal(map[string]interface{}{
 		"model": d.Config.GPTModel,
 		"messages": []map[string]string{
 			{
-				"role": "system",
+				"role":    "system",
 				"content": "You are a professional translator. Translate the text into the requested language. Return only the translation.",
 			},
 			{
-				"role": "user",
-				"content": fmt.Sprintf("Translate into %s:\n\n%s", payload.Language, text),
+				"role":    "user",
+				"content": fmt.Sprintf("Translate into %s:\n\n%s", data.Language, data.Sentence),
 			},
 		},
-		// "temperature": d.Config.GPTTemperature,
-	}
-
-	body, err := json.Marshal(requestBody)
+	})
 	if err != nil {
+		d.Logger.WithError(err).Error("Error while encoding translation request")
 		JSON(c, http.StatusInternalServerError, gin.H{"message": "Unable to encode request"})
 		return
 	}
 
-	// API request
 	apiURL := strings.TrimRight(d.Config.GPTAPIURL, "/") + "/chat/completions"
-	
-	req, err := http.NewRequestWithContext(
-		c.Request.Context(),
-		http.MethodPost,
-		apiURL,
-		bytes.NewReader(body),
-	)
+	req, err := http.NewRequestWithContext(c.Request.Context(), http.MethodPost, apiURL, bytes.NewReader(body))
 	if err != nil {
+		d.Logger.WithError(err).Error("Error while creating translation request")
 		JSON(c, http.StatusInternalServerError, gin.H{"message": "Unable to create request"})
 		return
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-
 	if d.Config.GPTAPIKey != "" {
 		req.Header.Set("Authorization", "Bearer "+d.Config.GPTAPIKey)
 	}
 
-	// Execute
 	client := &http.Client{Timeout: 60 * time.Second}
-
 	resp, err := client.Do(req)
 	if err != nil {
-		JSON(c, http.StatusBadGateway, gin.H{"message": "Unable to decrypt message"})
+		d.Logger.WithError(err).Error("Error while calling translation API")
+		JSON(c, http.StatusBadGateway, gin.H{"message": "Translation API unreachable"})
 		return
 	}
 	defer resp.Body.Close()
-	
-	// Read response
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		d.Logger.WithFields(map[string]interface{}{
+			"status": resp.StatusCode,
+			"body":   string(errBody),
+		}).Error("Translation API error")
+		JSON(c, http.StatusBadGateway, gin.H{"message": "Translation API error"})
+		return
+	}
+
 	var result struct {
 		Choices []struct {
 			Message struct {
@@ -362,14 +377,9 @@ func (d *Dependencies) Translate(c *gin.Context) {
 			} `json:"message"`
 		} `json:"choices"`
 	}
-	
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		d.Logger.WithError(err).Error("Error while decoding translation API response")
 		JSON(c, http.StatusBadGateway, gin.H{"message": "Invalid API response"})
-		return
-	}
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		JSON(c, http.StatusBadGateway, gin.H{"message": "Translation API error"})
 		return
 	}
 
@@ -379,26 +389,21 @@ func (d *Dependencies) Translate(c *gin.Context) {
 	}
 
 	translated := strings.TrimSpace(result.Choices[0].Message.Content)
-
 	if translated == "" {
 		JSON(c, http.StatusBadGateway, gin.H{"message": "Empty translation"})
 		return
 	}
 
-	encrypted, err := cryptoutil.TextToCrypted(translated, base64.StdEncoding.EncodeToString([]byte(d.Config.AppSecret)))
+	encrypted, err := cryptoutil.TextToCrypted(translated, aesKey)
 	if err != nil {
+		d.Logger.WithError(err).Error("Error while crypting translated message")
 		JSON(c, http.StatusInternalServerError, gin.H{"message": "Error while crypting translated message"})
 		return
 	}
-	
+
 	JSON(c, http.StatusOK, gin.H{
-		"message":    "ok",
+		"message":           "ok",
 		"translatedCrypted": encrypted.EncryptedData,
-		"iv": encrypted.IV,
+		"iv":                encrypted.IV,
 	})
 }
-
-
-
-
-
