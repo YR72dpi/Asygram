@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 - Encrypt translate payload between front and back in RSA x AES.
+- Default RSA key size at 4096bit. (All accounts created before this version was rolled out use 2046bit keys)
 
 ### Fixed
 
