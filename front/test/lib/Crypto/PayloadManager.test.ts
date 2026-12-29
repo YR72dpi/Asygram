@@ -2,7 +2,13 @@
  * @jest-environment node
  */
 import { webcrypto } from "node:crypto";
-import { messageToPayload, payloadToMessage, MessagePayload } from "../../../lib/Crypto/PayloadManager";
+import {
+    messageToPayload,
+    payloadToMessage,
+    payloadForTranslate,
+    MessagePayload
+} from "../../../lib/Crypto/PayloadManager";
+import { AesLib } from "@/lib/Crypto/AesLib";
 import { RsaLib, KeyPair } from "../../../lib/Crypto/RsaLib";
 import { sha256 } from "@/lib/Crypto/sha256";
 
@@ -117,5 +123,51 @@ describe("PayloadManager (integration, real encryption)", () => {
         await expect(payloadToMessage(tampered, toPrivateKey(aliceKeys))).rejects.toThrow(
             "sha256 from payload and calculated from decrypted message not equals"
         );
+    });
+
+    it("encrypts translation request and decrypts server response", async () => {
+        const language = "fr";
+        const sentence = "Hello, how are you?";
+        const translatedSentence = "Bonjour, comment allez-vous?";
+
+        const [AESKey, payload] = await payloadForTranslate(
+            language,
+            sentence,
+            aliceKeys.publicKey
+        );
+
+        // Simulate server-side decryption
+        const decryptedAESKey = await RsaLib.cryptedToText(
+            payload.aesKeyCryptedRSA,
+            aliceKeys.privateKey
+        );
+
+        expect(decryptedAESKey).toBe(AESKey);
+
+        const decryptedRequest = await AesLib.cryptedToText(
+            payload.dataForTranslate,
+            payload.iv,
+            decryptedAESKey
+        );
+
+        expect(JSON.parse(decryptedRequest)).toEqual({
+            language,
+            sentence
+        });
+
+        // Simulate server-side encryption of the translated response
+        const encryptedResponse = await AesLib.textToCrypted(
+            translatedSentence,
+            AESKey
+        );
+
+        // Simulate client-side response decryption
+        const translated = await AesLib.cryptedToText(
+            encryptedResponse.encryptedData,
+            encryptedResponse.iv,
+            AESKey
+        );
+
+        expect(translated).toBe(translatedSentence);
     });
 });
