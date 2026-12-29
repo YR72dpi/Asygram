@@ -81,22 +81,22 @@ separate database storage and publishes PostgreSQL on port `5433` by default.
 
 ## ChangeLog
 
-## [2.0.0] - 2026-12-11
+```log
+## [2.0.2] - 2026-12-29
 
 ### Added
 
-- New Makefile for development and project management tasks.
-- Frontend `AGENTS.md` to document development guidelines.
-- Encryption of the translated sentence between front and back (AES with app_secret as key)
+/
 
 ### Changed
 
-- Project name (so logo too)
-- All backend (websocket and symfony) migrate to a unique full Golang bakend
+- Encrypt translate payload between front and back in RSA x AES.
+- Default RSA key size at 4096bit. (All accounts created before this version was rolled out use 2046bit keys)
 
 ### Fixed
 
 /
+```
 
 ---
 
